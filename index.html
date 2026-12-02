@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>DateSpan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#205fa9">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: malý firemní nástroj Radia
+   IDEA stolní kalendář s týdny, kde je vybrané období vyznačené fixou
+   PICTURE mřížka týdnů (řádek = týden ISO), dny v období modře, víkendy šedě, svátky červeně
+   COLOUR bílá, jet text, fw-blue vede, červená jen na svátky; noc night-bg
+   TYPE Exo verzálky na nadpisy a velká čísla + Arial
+   LAYOUT laptop: vlevo zadání a výsledky, vpravo kalendář; mobil: zadání, výsledek, kalendář */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#162a4a);--alt:light-dark(#f9f9f9,#12447f);--pale:light-dark(#e6f0fb,#12447f);--ink:light-dark(#303030,#f2f2f2);--mute:light-dark(#5e5e5e,#dadada);--line:light-dark(#dadada,#2f4a73);--field:light-dark(#5e5e5e,#dadada);--blue:#205fa9;--blue-d:#174a80;--sel:light-dark(#205fa9,#4d7dc4);--wk:light-dark(#96c0f3,#24548b);--red:light-dark(#e4243d,#ff6f6f);--focus:light-dark(#205fa9,#96c0f3)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand .logo{flex:none}
+header{padding-bottom:16px;border-bottom:3px solid var(--blue);margin-bottom:24px}
+.logo{display:block;height:52px;width:auto;background:#fff;border-radius:4px;padding:4px 6px}
+h1{font:700 clamp(30px,5vw,42px)/1.05 Exo,Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0;color:var(--blue)}
+:root[data-theme=dark] h1{color:#96c0f3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h1{color:#96c0f3}}
+.sub{margin:4px 0 0;color:var(--mute);font-size:13px;line-height:1.4}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.wrap{max-width:720px}
+.panel{background:var(--alt);border:1px solid var(--line);border-radius:4px;padding:16px}
+.dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+input[type=date]{width:100%;font:16px Arial,sans-serif;padding:10px;border:1px solid var(--field);border-radius:2px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wd{font-size:14px;color:var(--mute);margin-top:4px;min-height:21px}
+button{font:inherit;cursor:pointer}
+.swap{width:44px;height:44px;border:1px solid var(--field);border-radius:4px;background:var(--bg);color:var(--ink);font-size:20px;margin-bottom:25px}
+.swap:hover{background:var(--pale)}
+.presets{display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px}
+.presets button{border:1px solid var(--blue);background:transparent;color:var(--ink);border-radius:9999px;padding:8px 12px;font-size:14px;min-height:40px;white-space:nowrap}
+.presets button:hover{background:var(--pale)}
+.hero{margin:22px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font:700 clamp(52px,9vw,76px)/1 Exo,Arial,sans-serif;color:var(--sel)}
+.bigl{font:600 22px/1.2 Exo,Arial,sans-serif;text-transform:uppercase}
+.range{margin:0 0 16px;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.fig{background:var(--bg);padding:12px 14px}
+.fig b{display:block;font:700 18px/1.25 Exo,Arial,sans-serif}
+.fig span{font-size:14px;color:var(--mute)}
+.note{margin-top:16px;border-left:4px solid var(--red);background:var(--pale);padding:12px 14px;border-radius:0 4px 4px 0}
+.note.ok{border-left-color:#28a745}
+.note ul{margin:0;padding-left:18px}
+.note li{margin:2px 0}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.tool{min-height:44px;border:1px solid var(--blue);border-radius:4px;background:transparent;color:var(--ink);font-weight:700;font-size:15px;padding:8px 4px;white-space:nowrap}
+.tool:hover{background:var(--pale)}
+.tool[aria-expanded]::after{content:" ▾";font-size:12px}
+.tool[aria-expanded=true]{background:var(--pale)}
+.tool[aria-expanded=true]::after{content:" ▴"}
+.tool.fill{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tool.fill:hover{background:var(--blue-d)}
+.grid{gap:16px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.weeks{display:grid;grid-template-columns:3.2em repeat(7,minmax(0,1fr));gap:3px;font-size:13px}
+.weeks .h{text-align:center;color:var(--mute);font-weight:700;padding-bottom:2px}
+.weeks .wn{color:var(--mute);font-weight:700;display:flex;align-items:center;font-size:12px;white-space:nowrap}
+.d{position:relative;height:34px;border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--mute);background:transparent}
+.d.in{background:var(--sel);color:#fff;font-weight:700}
+.d.in.we{background:var(--wk);color:light-dark(#303030,#f2f2f2)}
+.d.hol{background:var(--red);color:#fff}
+.d.out.hol{background:transparent;color:var(--red);font-weight:700}
+.d.m1::after{content:attr(data-m);position:absolute;top:1px;left:3px;font-size:9px;font-weight:700;line-height:1;opacity:.85}
+.d.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.more{font-size:14px;color:var(--mute);margin-top:10px}
+footer{margin-top:24px;font-size:clamp(11px,3.1vw,13px);color:var(--mute);white-space:nowrap}
+@media(max-width:600px){.logo{height:42px}input[type=date]{padding:8px 6px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DateSpan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script></head><body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>DateSpan</h1></div>
+    <p class="sub">Datumový poradce: dny, týdny a svátky. Výsledek se aktualizuje automaticky každou změnou.</p>
+  </header>
+
+  <div class="grid">
+    <section>
+      <div class="panel">
+        <div class="dates">
+          <div><label for="od">Od</label><input type="date" id="od"><div class="wd" id="odWd"></div></div>
+          <div><label for="do">Do</label><input type="date" id="do"><div class="wd" id="doWd"></div></div>
+        </div>
+        <div class="presets" id="presets">
+          <button data-p="7">+ 1 týden</button>
+          <button data-p="14">+ 2 týdny</button>
+          <button data-p="eom">Do konce měsíce</button>
+        </div>
+      </div>
+
+      <div class="hero"><span class="big" id="days">0</span><span class="bigl" id="daysL">dní</span></div>
+      <p class="range" id="range"></p>
+
+      <div class="figs">
+        <div class="fig"><b id="weeks"></b></div>
+        <div class="fig"><b id="iso"></b><span id="isoL"></span></div>
+        <div class="fig"><b id="work"></b><span id="wend"></span></div>
+        <div class="fig"><b id="holN"></b></div>
+      </div>
+
+      <div class="tools">
+        <button class="tool" id="tHol" aria-expanded="false" aria-controls="note">Svátky</button>
+        <button class="tool fill" id="copy">Kopírovat</button>
+        <button class="tool" id="tCal" aria-expanded="false" aria-controls="calPanel">Kalendář</button>
+      </div>
+
+      <div class="note" id="note" hidden></div>
+    </section>
+
+    <div class="cal panel" id="calPanel" hidden>
+      <div class="legend">
+        <span><i style="background:var(--sel)"></i>pracovní den</span>
+        <span><i style="background:var(--wk)"></i>víkend</span>
+        <span><i style="background:var(--red)"></i>státní svátek</span>
+      </div>
+      <div class="weeks" id="weeksGrid"></div>
+      <p class="more" id="more" hidden></p>
+    </div>
+  </div>
+
+  <footer>Počítá se včetně prvního i posledního dne, týden začíná pondělím.</footer>
+</div>
+
+<script>
+{
+const DAY=864e5;
+const WD=['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
+const WDS=['Po','Út','St','Čt','Pá','So','Ne'];
+const MS=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+const FIX={'01-01':'Den obnovy samostatného českého státu, Nový rok','05-01':'Svátek práce','05-08':'Den vítězství','07-05':'Den slovanských věrozvěstů Cyrila a Metoděje','07-06':'Den upálení mistra Jana Husa','09-28':'Den české státnosti','10-28':'Den vzniku samostatného československého státu','11-17':'Den boje za svobodu a demokracii','12-24':'Štědrý den','12-25':'1. svátek vánoční','12-26':'2. svátek vánoční'};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const pl=(n,a,b,c)=>n===1?a:(n>=2&&n<=4?b:c);
+const parse=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const iso=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+const cz=t=>{const d=new Date(t);return d.getUTCDate()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCFullYear()};
+const dow=t=>new Date(t).getUTCDay();
+const holCache={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return Date.UTC(y,mo-1,da)}
+function hols(y){if(holCache[y])return holCache[y];const o={};for(const k in FIX)o[y+'-'+k]=FIX[k];const e=easter(y);if(y>=2016)o[iso(e-2*DAY)]='Velký pátek';o[iso(e+DAY)]='Velikonoční pondělí';return holCache[y]=o}
+const holName=t=>hols(new Date(t).getUTCFullYear())[iso(t)];
+function isoWeek(t){const wd=(dow(t)+6)%7;const th=t+(3-wd)*DAY;const y=new Date(th).getUTCFullYear();return {w:1+Math.floor((th-Date.UTC(y,0,1))/DAY/7),y}}
+const today=(()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())})();
+let summary='';
+
+function render(){
+  let a=parse($('od').value),b=parse($('do').value);
+  $('odWd').textContent=a!=null?WD[dow(a)]:'';
+  $('doWd').textContent=b!=null?WD[dow(b)]:'';
+  if(a==null||b==null){$('days').textContent='–';$('range').textContent='Zadej obě data.';return}
+  let swapped=false;if(b<a){[a,b]=[b,a];swapped=true}
+  const n=Math.round((b-a)/DAY)+1;
+  let work=0,wend=0;const hl=[];
+  for(let t=a;t<=b;t+=DAY){const w=dow(t),we=w===0||w===6,h=holName(t);if(we)wend++;if(h)hl.push([t,h,we]);if(!we&&!h)work++}
+  const W=Math.floor(n/7),R=n%7;
+  const s=isoWeek(a),e=isoWeek(b);
+  const span=Math.round(((b-(dow(b)+6)%7*DAY)-(a-(dow(a)+6)%7*DAY))/DAY/7)+1;
+  $('days').textContent=n;$('daysL').textContent=pl(n,'den','dny','dní');
+  const czs=t=>cz(t).replace(/\d\d(\d\d)$/,'$1');
+  $('range').textContent=WD[dow(a)]+' '+czs(a)+' → '+WD[dow(b)]+' '+czs(b)+(swapped?' (prohozeno)':'');
+  const wTxt=W+' '+pl(W,'týden','týdny','týdnů'),rTxt=R+' '+pl(R,'den','dny','dní');
+  $('weeks').textContent=W&&R?wTxt+' a '+rTxt:(W?wTxt:rTxt);
+  $('iso').textContent='W'+pad(s.w)+'/'+s.y+' – W'+pad(e.w)+'/'+e.y;
+  $('isoL').textContent='Celkem '+span+' '+pl(span,'týden','týdny','týdnů');
+  $('work').textContent=work+' '+pl(work,'pracovní den','pracovní dny','pracovních dní');
+  $('wend').textContent='z toho '+wend+' '+pl(wend,'víkendový den','víkendové dny','víkendových dní');
+  $('holN').textContent=hl.length+' '+pl(hl.length,'státní svátek','státní svátky','státních svátků');
+  const note=$('note');
+  $('tHol').textContent='Svátky ('+hl.length+')';
+  if(hl.length){note.className='note';note.innerHTML='<ul>'+hl.map(([t,h,we])=>'<li>'+WD[dow(t)]+' '+cz(t)+': '+h+(we?' (připadá na víkend)':'')+'</li>').join('')+'</ul>'}
+  else{note.className='note ok';note.textContent='V tomto období nepřipadá žádný státní svátek ČR.'}
+  summary='Období: '+WD[dow(a)]+' '+cz(a)+' – '+WD[dow(b)]+' '+cz(b)+' ('+n+' '+pl(n,'den','dny','dní')+')\n'+$('weeks').textContent+'\n'+$('iso').textContent+', '+$('isoL').textContent.toLowerCase()+'\n'+$('work').textContent+', '+$('wend').textContent+'\n'+$('holN').textContent+(hl.length?': '+hl.map(([t,h])=>cz(t)+' '+h).join('; '):'');
+  drawCal(a,b);
+}
+
+function drawCal(a,b){
+  const start=a-((dow(a)+6)%7)*DAY,end=b+((7-dow(b))%7)*DAY;
+  const total=Math.round((end-start)/DAY/7)+1,MAX=60,rows=Math.min(total,MAX);
+  let h='<div></div>'+WDS.map(x=>'<div class="h">'+x+'</div>').join('');
+  for(let r=0;r<rows;r++){
+    const ws=start+r*7*DAY,wk=isoWeek(ws);
+    h+='<div class="wn">'+wk.w+'. t</div>';
+    for(let i=0;i<7;i++){
+      const t=ws+i*DAY,d=new Date(t),hn=holName(t),inR=t>=a&&t<=b;
+      const c=['d',inR?'in':'out',i>4?'we':'',hn?'hol':'',d.getUTCDate()===1||(r===0&&i===0)?'m1':'',t===today?'today':''].join(' ');
+      h+='<div class="'+c+'" data-m="'+MS[d.getUTCMonth()]+'" title="'+WD[d.getUTCDay()]+' '+cz(t)+(hn?': '+hn:'')+'">'+d.getUTCDate()+'</div>';
+    }
+  }
+  $('weeksGrid').innerHTML=h;
+  const more=$('more');more.hidden=total<=MAX;if(total>MAX)more.textContent='Zobrazeno prvních '+MAX+' týdnů z '+total+'.';
+}
+
+function preset(p){
+  let a=parse($('od').value);if(a==null){a=today;$('od').value=iso(a)}
+  const d=new Date(a);let b;
+  if(p==='eom')b=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0);
+  else if(p==='eoy')b=Date.UTC(d.getUTCFullYear(),11,31);
+  else b=a+(Number(p)-1)*DAY;
+  $('do').value=iso(b);render();
+}
+
+$('od').value=iso(today);
+const eoy=Date.UTC(new Date(today).getUTCFullYear(),11,31);
+$('do').value=iso(eoy-today>=7*DAY?eoy:today+29*DAY);
+$('od').addEventListener('input',render);$('do').addEventListener('input',render);
+$('presets').addEventListener('click',e=>{const p=e.target.closest('button')?.dataset.p;if(p)preset(p)});
+const toggle=(btn,panel)=>btn.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;btn.setAttribute('aria-expanded',String(open))});
+toggle($('tHol'),$('note'));toggle($('tCal'),$('calPanel'));
+let copyT;
+$('copy').addEventListener('click',async()=>{const c=$('copy');try{await navigator.clipboard.writeText(summary);c.textContent='Zkopírováno'}catch(e){c.textContent='Nepovedlo se'}clearTimeout(copyT);copyT=setTimeout(()=>{c.textContent='Kopírovat'},1800)});
+render();
+}
+</script>
+
+</body></html>

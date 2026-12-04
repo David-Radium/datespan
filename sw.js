@@ -1,6 +1,6 @@
 // Offline provoz DateSpan: po prvním otevření funguje i bez internetu.
 // Při každé nové verzi aplikace se mění VERZE (dělá build.ps1), telefon si pak stáhne novou.
-const VERZE = 'datespan-202612021632';
+const VERZE = 'datespan-202612041354';
 const SOUBORY = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
